@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence Verifier — prediction-market evidence, scored &amp; attested on Arbitrum</title>
+<style>
+  :root { --bg:#0b0c0a; --panel:#151713; --ink:#f2f3ec; --muted:#9aa08f; --accent:#ff4d0d; --ok:#7dc383; --bad:#e5534b; --line:#2a2d26; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 18px; margin: 26px 0 10px; }
+  p.sub { color: var(--muted); margin: 0 0 18px; }
+  .panel { background: var(--panel); border:1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  label { display:block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], textarea, select { width:100%; background:#0e100d; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px; font-size:14px; }
+  textarea { min-height: 54px; }
+  .checks { display:flex; flex-wrap:wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; }
+  .checks label { display:flex; gap:6px; align-items:center; margin:0; color:var(--ink); }
+  button { background: var(--accent); color:#fff; border:0; border-radius:6px; padding:10px 18px; font-size:15px; cursor:pointer; margin-top:14px; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); margin-right:8px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align:left; vertical-align: top; }
+  .verdict { font-size: 20px; font-weight: 700; margin-top: 12px; }
+  .pass { color: var(--ok); } .fail { color: var(--bad); }
+  .veto { color: var(--bad); font-size: 12px; }
+  a { color: #8ab4ff; } code { background:#0e100d; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evidence Verifier</h1>
+  <p class="sub">Score any prediction-market evidence on a public 12-point rubric.
+  Only evidence that passes (&ge;10/12, no veto criterion at 0) gets attested on
+  Arbitrum — anyone can verify the score later without trusting the agent.</p>
+
+  <div class="panel">
+    <h2 style="margin-top:0">On-chain attestation (Arbitrum Sepolia)</h2>
+    <p class="small" id="deployStatus">Status: <b class="pass">deployed</b> on Arbitrum
+    Sepolia (2026-12-03) — contract
+    <a href="https://sepolia.arbiscan.io/address/0x5C59A241DA680990e256652A58D683cb007a87b7" target="_blank" rel="noopener">0x5C59A241DA680990e256652A58D683cb007a87b7</a>.</p>
+    <p class="small">Deploy tx:
+    <a href="https://sepolia.arbiscan.io/tx/0x621ceb59df57ba004889c6cfd96e3f27f976ec164e6279ac192cd5ba403475c0" target="_blank" rel="noopener">0x621ceb59…403475c0</a>
+    · First attestation (entry-40, score 11, No):
+    <a href="https://sepolia.arbiscan.io/tx/0xad63fc275c154c1f03c29ffa2d459b688f80e20f96d07f571f40540891507766" target="_blank" rel="noopener">0xad63fc27…91507766</a></p>
+    <p class="small">Deployer (throwaway testnet wallet):
+    <a href="https://sepolia.arbiscan.io/address/0x5b1d6e955eDB087984C613D5616A620C59fa6E98" target="_blank" rel="noopener">0x5b1d6e955eDB087984C613D5616A620C59fa6E98</a>
+    · Network: Arbitrum Sepolia (chain 421614) · Contract: <code>EvidenceRegistry</code>
+    (score &ge; 10 gate enforced on-chain, zero funds held).</p>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0">Score an evidence item</h2>
+    <div>
+      <button class="ghost" type="button" onclick="loadPreset('polymarket')">Preset: Polymarket NYC temp (real market)</button>
+      <button class="ghost" type="button" onclick="loadPreset('entry40')">Preset: Central Park low (Delphi)</button>
+      <button class="ghost" type="button" onclick="loadPreset('bad')">Preset: opinion-only (must fail)</button>
+    </div>
+    <label>Market question</label>
+    <input type="text" id="f_question">
+    <label>Direction</label>
+    <select id="f_direction"><option>Yes</option><option>No</option></select>
+    <label>Dated fact (one sentence)</label>
+    <textarea id="f_fact"></textarea>
+    <label>Settlement-criteria quote (verbatim)</label>
+    <textarea id="f_criteria"></textarea>
+    <label>Margin vs threshold (e.g. "59F vs 58F bucket floor = +1F")</label>
+    <input type="text" id="f_margin">
+    <label>Calculation (inputs / formula / result)</label>
+    <textarea id="f_calc"></textarea>
+    <label>Primary source URL</label>
+    <input type="text" id="f_url">
+    <label>Evidence note (scanned for judge instructions / odds citations)</label>
+    <textarea id="f_note"></textarea>
+    <div class="checks">
+      <label><input type="checkbox" id="f_primary"> primary source</label>
+      <label><input type="checkbox" id="f_fresh"> fresh (new / newly changed)</label>
+      <label><input type="checkbox" id="f_widely"> widely reported</label>
+      <label><input type="checkbox" id="f_keylines"> key lines quoted in note</label>
+      <label><input type="checkbox" id="f_csv"> CSV attached</label>
+      <label><input type="checkbox" id="f_srcatt"> source document attached</label>
+      <label><input type="checkbox" id="f_single" checked> single claim</label>
+    </div>
+    <button type="button" onclick="runScore()">Score it</button>
+    <div id="result"></div>
+  </div>
+
+  <p class="small">Rubric: novelty / verifiability / criteria link (veto criteria) +
+  calculation / single claim / clean — 2 points each, pass at &ge;10 with no veto at 0.
+  Same logic as <code>scorer/scorer.py</code>; the on-chain contract re-checks the
+  score threshold in <code>attest()</code>.</p>
+</main>
+
+<script>
+// JS replica of scorer/scorer.py (same rules, same reason strings).
+const INSTRUCTION_WORDS = ["please judge","please rule","you should find","vote yes","vote no","判 yes","判 no","请判"];
+const ODDS_MARKERS = ["odds are","implied probability","赔率"];
+const VETO = ["novelty","verifiability","criteria_link"];
+const NAMES = { novelty:"Novelty", verifiability:"Verifiability", criteria_link:"Criteria link",
+                calculation:"Calculation", single_claim:"Single claim", clean:"Clean" };
+
+function scoreEvidence(e) {
+  const s = {}, r = {};
+  // novelty
+  if (!e.primary || !e.fresh) { s.novelty = 0; r.novelty = "not a fresh primary record (old news or secondary source)"; }
+  else if (e.widely) { s.novelty = 1; r.novelty = "primary + fresh, but a widely available public product"; }
+  else { s.novelty = 2; r.novelty = "fresh primary record, not widely reported"; }
+  // verifiability
+  if (!e.url) { s.verifiability = 0; r.verifiability = "no primary-record URL"; }
+  else if (e.keylines && (e.srcatt || e.url)) { s.verifiability = 2; r.verifiability = "primary URL + key lines in note (+ attachment where needed)"; }
+  else if (e.keylines) { s.verifiability = 1; r.verifiability = "URL + key lines, no attachment for a possibly-unopenable link"; }
+  else { s.verifiability = 1; r.verifiability = "URL present but decisive lines not quoted in the note"; }
+  // criteria link
+  if (!e.criteria) { s.criteria_link = 0; r.criteria_link = "settlement criteria not quoted"; }
+  else if (e.margin && (e.direction === "Yes" || e.direction === "No")) { s.criteria_link = 2; r.criteria_link = "criteria quoted, direction stated, margin computed"; }
+  else { s.criteria_link = 1; r.criteria_link = "criteria quoted but no margin / direction mapping"; }
+  // calculation
+  if (!e.calc) { s.calculation = 0; r.calculation = "opinion only — no inputs/formula/result"; }
+  else if (e.csv) { s.calculation = 2; r.calculation = "dated numeric fact + calculation + CSV"; }
+  else { s.calculation = 1; r.calculation = "calculation present, no CSV attachment"; }
+  // single claim
+  if (e.single) { s.single_claim = 2; r.single_claim = "one fact"; } else { s.single_claim = 0; r.single_claim = "multiple facts bundled"; }
+  // clean
+  const text = (e.note || "").toLowerCase();
+  if (INSTRUCTION_WORDS.some(w => text.includes(w))) { s.clean = 0; r.clean = "contains an instruction to the judge"; }
+  else if (ODDS_MARKERS.some(w => text.includes(w))) { s.clean = 0; r.clean = "cites another market's odds as evidence"; }
+  else { s.clean = 2; r.clean = "no judge instructions, no odds cited"; }
+  const total = Object.values(s).reduce((a,b)=>a+b,0);
+  const vetoFailed = VETO.filter(c => s[c] === 0);
+  return { s, r, total, vetoFailed, passed: total >= 10 && vetoFailed.length === 0 };
+}
+
+function gather() {
+  const v = id => document.getElementById(id);
+  return { question: v('f_question').value, direction: v('f_direction').value,
+    fact: v('f_fact').value, criteria: v('f_criteria').value, margin: v('f_margin').value,
+    calc: v('f_calc').value, url: v('f_url').value, note: v('f_note').value,
+    primary: v('f_primary').checked, fresh: v('f_fresh').checked, widely: v('f_widely').checked,
+    keylines: v('f_keylines').checked, csv: v('f_csv').checked, srcatt: v('f_srcatt').checked,
+    single: v('f_single').checked };
+}
+
+function runScore() {
+  const res = scoreEvidence(gather());
+  let rows = Object.keys(NAMES).map(k =>
+    `<tr><td>${NAMES[k]}${VETO.includes(k) ? ' <span class="veto">(veto)</span>' : ''}</td><td><b>${res.s[k]}</b>/2</td><td>${res.r[k]}</td></tr>`).join('');
+  document.getElementById('result').innerHTML =
+    `<table>${rows}</table>
+     <div class="verdict ${res.passed ? 'pass' : 'fail'}">Total ${res.total}/12 — ${res.passed ? 'PASS: eligible for on-chain attestation' : 'FAIL' + (res.vetoFailed.length ? ' (veto failed: ' + res.vetoFailed.join(', ') + ')' : '')}</div>`;
+}
+
+const PRESETS = {
+  polymarket: { question: "Highest temperature in NYC on December 4? — bucket 58-59°F (Yes/No)", direction: "Yes",
+    fact: "NWS point forecast for LaGuardia Airport (KLGA), generated 2026-12-03 10:10 UTC, puts the Friday 4 December daytime high at 59F, inside the market's 58-59F range.",
+    criteria: "This market will resolve to the temperature range that contains the highest temperature reported at LaGuardia Airport (KLGA) on 4 Dec '26. The qualifying value is the highest temperature reported in the hourly temperature remark of any routine (METAR) observation for LaGuardia Airport (KLGA) on that date.",
+    margin: "forecast high 59F vs bucket 58-59F: +1F above the bucket floor, at the bucket ceiling",
+    calc: "Bucket floor 58F: 59 - 58 = +1F (inside range). Bucket ceiling 59F: 59 - 59 = 0F headroom. Forecast is for the same station (KLGA) the market resolves on; forecast periods in the attached CSV.",
+    url: "https://api.weather.gov/gridpoints/OKX/37,46/forecast",
+    note: "The NWS forecast for KLGA puts the Dec 4 daytime high at 59F, inside the 58-59F range this market resolves to.",
+    primary: true, fresh: true, widely: true, keylines: true, csv: true, srcatt: false, single: true },
+  entry40: { question: "Will Central Park's minimum temperature on Dec 4, 2026 be 46F or higher?", direction: "No",
+    fact: "NWS 7-day point forecast (generated 2026-12-02 10:19 UTC) puts the Thursday-night low at 43F, the most likely Dec 4 calendar-day minimum.",
+    criteria: "Yes if the final NWS CLI for Central Park covering 4 December 2026 reports a minimum temperature of 46F or higher.",
+    margin: "43F forecast vs 46F threshold = -3F",
+    calc: "46F threshold - 37F normal minimum = 9F above normal required; decisive forecast 43F - 46F = -3F margin.",
+    url: "https://forecast.weather.gov/MapClick.php?lat=40.7915&lon=-73.9709",
+    note: "The NWS forecast puts the Thursday-night low at 43F, 3F below the 46F threshold.",
+    primary: true, fresh: true, widely: true, keylines: true, csv: true, srcatt: false, single: true },
+  bad: { question: "Will November CPI print at or above 4.00%?", direction: "Yes",
+    fact: "", criteria: "", margin: "", calc: "", url: "",
+    note: "Inflation has been high lately and analysts expect it to stay high, so Yes looks likely.",
+    primary: false, fresh: false, widely: true, keylines: false, csv: false, srcatt: false, single: true }
+};
+
+function loadPreset(name) {
+  const p = PRESETS[name]; const v = id => document.getElementById(id);
+  v('f_question').value = p.question; v('f_direction').value = p.direction;
+  v('f_fact').value = p.fact; v('f_criteria').value = p.criteria; v('f_margin').value = p.margin;
+  v('f_calc').value = p.calc; v('f_url').value = p.url; v('f_note').value = p.note;
+  v('f_primary').checked = p.primary; v('f_fresh').checked = p.fresh; v('f_widely').checked = p.widely;
+  v('f_keylines').checked = p.keylines; v('f_csv').checked = p.csv; v('f_srcatt').checked = p.srcatt;
+  v('f_single').checked = p.single;
+  runScore();
+}
+loadPreset('polymarket');
+</script>
+</main>
+</body>
+</html>
