@@ -1,0 +1,6 @@
+# deployer wallet private key — NEVER commit or share
+.deployer-key
+.env
+node_modules/
+__pycache__/
+*.pyc

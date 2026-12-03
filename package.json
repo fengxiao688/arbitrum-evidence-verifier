@@ -1,0 +1,16 @@
+{
+  "name": "arbitrum-evidence-verifier",
+  "version": "1.0.0",
+  "description": "Arbitrum Open House Dubai Online Buildathon, 方向 A（DeFi / 开发者工具）。 提交截止 2026-12-06；奖池 $30,000；注册截止 2026-12-05（须用户本人在 HackQuest 注册）。",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "solc": "^0.8.26"
+  }
+}
